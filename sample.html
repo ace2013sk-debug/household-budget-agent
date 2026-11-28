@@ -1228,7 +1228,7 @@ window.addEventListener('load', startAutoSync, { once: true });
 </style>
 
 <div id="hbBot" role="dialog" aria-label="가계부 챗봇" aria-hidden="true">
-  <div class="hb-head" id="hbHead"><span>🤖 가계부 챗봇</span><button class="hb-x" id="hbClose" type="button" aria-label="챗봇 닫기">✕</button></div>
+  <div class="hb-head" id="hbHead"><span>💬 구글 가계부 도우미 <small>(끌어서 이동)</small></span><button class="hb-x" id="hbClose" type="button" aria-label="챗봇 닫기">✕</button></div>
   <div class="hb-msgs" id="hbMsgs"></div>
   <div class="hb-faq" id="hbFaq"><div class="hb-faq-t">자주 하는 질문 10</div></div>
   <form id="hbForm" autocomplete="off"><input id="hbInput" type="text" placeholder="궁금한 내용을 입력하세요" aria-label="질문 입력"><button type="submit">전송</button></form>
@@ -2182,7 +2182,27 @@ setTimeout(apply,800);setTimeout(apply,2500);
 })();
 </script>
 <!--ICON-END-->
-<style id="mode-btn-css">#hbChatOpen{margin-bottom:8px!important}#modeBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:46px;margin:0 14px 16px;padding:0 11px;border:1.5px solid #833ab4;border-radius:16px;background:#fff;color:#833ab4;font:800 13px/1.2 Pretendard,"Malgun Gothic",sans-serif;cursor:pointer}#modeBtn small{font-size:10.5px;font-weight:700;color:#7a8399}#modeBtn:hover{background:#f6effb}</style><script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#modeBtn');if(b)location.href=b.dataset.target});</script></body>
+<style id="mode-btn-css">#hbChatOpen{margin-bottom:8px!important}#modeBtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:46px;margin:0 14px 16px;padding:0 11px;border:1.5px solid #833ab4;border-radius:16px;background:#fff;color:#833ab4;font:800 13px/1.2 Pretendard,"Malgun Gothic",sans-serif;cursor:pointer}#modeBtn small{font-size:10.5px;font-weight:700;color:#7a8399}#modeBtn:hover{background:#f6effb}</style><script>document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#modeBtn');if(b)location.href=b.dataset.target});</script><style id="cb-unify">
+#hbBot{border:3px solid #172033 !important;border-radius:16px !important;box-shadow:6px 6px 0 #172033 !important;background:#fff !important;font-family:Pretendard,'Noto Sans KR','Malgun Gothic',sans-serif !important;color:#172033 !important;overflow:hidden}
+#hbBot .hb-head{display:flex !important;align-items:center !important;gap:8px !important;padding:10px 12px !important;background:#405de6 !important;color:#fff !important;border:0 !important;border-bottom:0 !important;font-size:15px !important;font-weight:800 !important;line-height:1.3}
+#hbBot .hb-head small{font-size:11px !important;opacity:.85 !important;font-weight:400}
+#hbBot .hb-x{border:2px solid #172033 !important;background:#ffe81a !important;color:#172033 !important;border-radius:8px !important;font-weight:800 !important;min-width:28px !important;height:28px !important;padding:0 8px !important;font-size:13px !important;line-height:1 !important;cursor:pointer !important;box-shadow:none !important;margin-left:0 !important;width:auto}
+#hbBot .hb-msgs{display:flex !important;flex-direction:column !important;gap:10px !important;padding:12px !important;background:#f5f7ff !important;overflow:auto !important;align-content:normal}
+#hbBot .hb-m{max-width:92% !important;padding:9px 12px !important;border:2px solid #172033 !important;border-radius:14px !important;font-size:13px !important;line-height:1.55 !important;font-weight:400 !important;color:#172033 !important;box-shadow:none !important;word-break:keep-all !important;overflow-wrap:anywhere}
+#hbBot .hb-m.bot{align-self:flex-start !important;justify-self:start !important;background:#fff !important;border-bottom-left-radius:4px !important;border-top-left-radius:14px}
+#hbBot .hb-m.me{align-self:flex-end !important;justify-self:end !important;background:#ffe81a !important;border-bottom-right-radius:4px !important;border-top-right-radius:14px !important;font-weight:700 !important;color:#172033}
+#hbBot .hb-detail{border:2px solid #172033 !important;background:#7ef0a5 !important;color:#172033 !important;border-radius:10px !important;padding:5px 10px !important;font-weight:800 !important;font-size:12px !important;cursor:pointer !important;box-shadow:2px 2px 0 #172033 !important;text-decoration:none !important;margin-top:8px}
+#hbBot .hb-faq{display:flex !important;flex-direction:column !important;flex-wrap:nowrap !important;gap:6px !important;max-height:none !important;border:0 !important;padding:0 !important;background:transparent !important;overflow:visible !important;flex:none !important;align-self:stretch}
+#hbBot .hb-chip{text-align:left !important;border:2px solid #172033 !important;background:#fff !important;border-radius:10px !important;padding:7px 10px !important;font-size:12.5px !important;font-weight:700 !important;cursor:pointer !important;color:#172033 !important;line-height:1.35 !important;width:100% !important;box-shadow:none !important;font-family:inherit}
+#hbBot .hb-chip:hover{background:#bf8cff !important;color:#172033}
+#hbBot .hb-faq{counter-reset:qn !important}
+#hbBot .hb-chip::before{counter-increment:qn;content:counter(qn);display:inline-block;min-width:22px;margin-right:4px;color:#405de6;font-weight:900}
+#hbBot form{display:flex !important;gap:6px !important;padding:10px !important;border:0 !important;border-top:3px solid #172033 !important;background:#fff !important;flex:0 0 auto}
+#hbBot input{flex:1 !important;min-width:0 !important;border:2px solid #172033 !important;border-radius:10px !important;padding:8px 10px !important;font-size:13px !important;font-family:inherit !important;background:#fff !important;color:#172033 !important;outline:none}
+#hbBot form button{border:2px solid #172033 !important;background:#405de6 !important;color:#fff !important;border-radius:10px !important;padding:0 14px !important;font-weight:800 !important;cursor:pointer !important;box-shadow:none}
+#hbBot .hb-faq-t{display:none !important}
+</style>
+<script id="cb-unify-js">(function(){try{var b=document.getElementById('hbFaq'),m=document.getElementById('hbMsgs');if(!b||!m)return;function mv(){if(m.lastElementChild!==b){m.appendChild(b);var p=b.previousElementSibling;if(p){var t=p;var q=p.previousElementSibling;if(q&&/(^|\s)(me|u)(\s|$)/.test(q.className))t=q;m.scrollTop+=t.getBoundingClientRect().top-m.getBoundingClientRect().top-8}}}mv();new MutationObserver(function(){mv()}).observe(m,{childList:true});}catch(e){}})();</script></body>
 <style id="chat-btn-unify-a44">/* chat-btn-unify-a44: 4번 사이드바 챗봇 버튼과 동일 (그라데이션 3색, 42px, 💬 + 챗봇, 위쪽 구분선) */
 body .sidebar .chat{position:relative!important;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px!important;width:auto!important;height:42px!important;margin:auto 14px 16px!important;padding:0 11px!important;border:0!important;border-radius:16px!important;background:linear-gradient(135deg,#e1306c,#833ab4,#405de6)!important;color:#fff!important;font:800 13px/1 Pretendard,"Malgun Gothic",sans-serif!important;cursor:pointer!important;box-shadow:none!important}
 body .sidebar .chat::before{content:"💬";font-size:16px;line-height:1}
