@@ -1815,6 +1815,11 @@ var STRONG = /얼마|몇\s*(건|번|회|원|개|위)|건수|합계|총액|평균
       P('top', Y + '년 ' + kname + ' 많은 ' + dn.c1 + ' TOP 5');
       if (c1[0]) P('c1month', Y + '년 ' + M + '월 ' + strip(c1[0]) + ' ' + kname + '은?');
       if (c1[1]) P('c1trend', strip(c1[1]) + ' ' + Y + '년 월별 추이');
+      if (R.some(function (r) { return r.kind === K && r.y === Y - 1 && r.m === M; })) P('cmpyy', (Y - 1) + '년 ' + M + '월 대비 ' + Y + '년 ' + M + '월 ' + kname + ' 증감은?');
+      if (M > 2) P('cmp2', Y + '년 ' + (M - 2) + '월 대비 ' + M + '월 ' + kname + ' 증감은?');
+      if (c1[0]) P('cmpc1', ymA + ' 대비 ' + M + '월 ' + strip(c1[0]) + ' ' + kname + ' 증감은?');
+      if (c1[1]) P('cmpc2', ymA + ' 대비 ' + M + '월 ' + strip(c1[1]) + ' ' + kname + ' 증감은?');
+      if (c1[0] && ix.years.indexOf(Y - 1) > -1) P('cmpyc1', (Y - 1) + '년 대비 ' + Y + '년 ' + strip(c1[0]) + ' ' + kname + ' 증감은?');
       if (pt[0]) P('party', strip(pt[0]) + ' ' + Y + '년 ' + kname + ' 내역 보여줘');
       if (pay[0]) P('pay', Y + '년 ' + (/카드/.test(dn.pay) ? '카드' : (/결제수단/.test(dn.pay) ? '결제수단' : (/증권사/.test(dn.pay) ? '증권사' : dn.pay))) + '별 ' + kname + ' 비중');
       if (ow.length > 1) P('owner', Y + '년 ' + strip(ow[0]) + ' ' + kname + ' 합계는?');
@@ -2055,7 +2060,7 @@ var QA1=LedgerQA.create({rows:function(){
  kindNames:{exp:'지출',inc:'수입',trf:'이체'},dimNames:{c1:'분류',party:'상세내역',pay:'카드',owner:'구성원'},
  examples:['이번 달 지출은 얼마인가요?','3월 지출은 얼마인가요?','월별 지출 추이','지출이 가장 큰 분류 TOP 5','성현 지출 합계','카드별 지출 비중','스타벅스 지출 내역 보여줘','가장 큰 거래는?','지난달 대비 지출 증감은?','요일별 지출']});
 function __ph(){try{var i=document.getElementById('hbInput');if(i)i.placeholder='예: '+QA1.examples()[0]}catch(_){}}__ph();try{document.getElementById('hbInput').addEventListener('focus',__ph)}catch(_){}
-/*__faqinst*/(function(){try{function pk(e){var n=e.named?e.named():{},a=arguments;for(var i=1;i<a.length;i++){if(n[a[i]])return n[a[i]]}return null}LedgerQA.faqify(FAQ,[{i:0,eng:function(){return QA1},ask:function(){return pk(QA1,'month')}},{i:1,eng:function(){return QA1},ask:function(){return pk(QA1,'cnt')}},{i:2,eng:function(){return QA1},ask:function(){return pk(QA1,'mavg')}},{i:3,eng:function(){return QA1},ask:function(){return pk(QA1,'owner','top')}},{i:4,eng:function(){return QA1},ask:function(){return pk(QA1,'c1month','top')}},{i:5,eng:function(){return QA1},ask:function(){return pk(QA1,'trend')}},{i:6,eng:function(){return QA1},ask:function(){return pk(QA1,'big')}},{i:7,eng:function(){return QA1},ask:function(){return pk(QA1,'cmp')}},{i:8,eng:function(){return QA1},ask:function(){return pk(QA1,'top')}},{i:9,eng:function(){return QA1},ask:function(){return pk(QA1,'party','dow')}}],{html:false});LedgerQA.watch(document.getElementById('hbMsgs'),'.hb-m.bot');}catch(e){}})();
+/*__faqinst*/(function(){try{function pk(e){var n=e.named?e.named():{},a=arguments;for(var i=1;i<a.length;i++){if(n[a[i]])return n[a[i]]}return null}LedgerQA.faqify(FAQ,[{i:0,eng:function(){return QA1},ask:function(){return pk(QA1,'month')}},{i:1,eng:function(){return QA1},ask:function(){return pk(QA1,'cmp')}},{i:2,eng:function(){return QA1},ask:function(){return pk(QA1,'cmpyy','cmp2')}},{i:3,eng:function(){return QA1},ask:function(){return pk(QA1,'cmpc1')}},{i:4,eng:function(){return QA1},ask:function(){return pk(QA1,'cmpyc1','cmpc2')}},{i:5,eng:function(){return QA1},ask:function(){return pk(QA1,'yoy','mavg')}},{i:6,eng:function(){return QA1},ask:function(){return pk(QA1,'trend')}},{i:7,eng:function(){return QA1},ask:function(){return pk(QA1,'top')}},{i:8,eng:function(){return QA1},ask:function(){return pk(QA1,'owner','c1month')}},{i:9,eng:function(){return QA1},ask:function(){return pk(QA1,'big')}}],{html:false});LedgerQA.watch(document.getElementById('hbMsgs'),'.hb-m.bot');}catch(e){}})();
 var bot=document.getElementById('hbBot'),msgs=document.getElementById('hbMsgs'),faq=document.getElementById('hbFaq'),
 head=document.getElementById('hbHead'),rs=document.getElementById('hbRs'),form=document.getElementById('hbForm'),inp=document.getElementById('hbInput');
 function add(cls,text,page){
@@ -2064,7 +2069,7 @@ function add(cls,text,page){
  msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
 }
 function ask(i){add('me',FAQ[i].q);add('bot',FAQ[i].a,FAQ[i].p)}
-function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';FAQ.forEach(function(f,i){var b=document.createElement('button');b.type='button';b.className='hb-chip';b.textContent=f.q;b.onclick=function(){ask(i)};faq.appendChild(b)});}renderFaq();}renderFaq();}renderFaq();}renderFaq();
+function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';FAQ.forEach(function(f,i){var b=document.createElement('button');b.type='button';b.className='hb-chip';b.textContent=f.q;b.onclick=function(){ask(i)};faq.appendChild(b)});}renderFaq();}renderFaq();}renderFaq();}renderFaq();}renderFaq();}renderFaq();}renderFaq();
 add('bot','안녕하세요! 가계부 대시보드 사용법을 안내합니다. 아래 자주 하는 질문을 누르거나 직접 입력해 주세요.');
 form.addEventListener('submit',function(e){
  e.preventDefault();var t=inp.value.trim();if(!t)return;inp.value='';add('me',t);
