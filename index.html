@@ -1333,6 +1333,48 @@ var STRONG = /얼마|몇\s*(건|번|회|원|개|위)|건수|합계|총액|평균
     return { labels: labels, keys: keys };
   }
 
+
+  /* ---- 자주 하는 질문: 실제 데이터 기반 질문·답변·차트로 치환 ---- */
+  var pendingChart = null;
+  function whereOf(oa) {
+    if (typeof oa !== 'string') return '';
+    var t = oa.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(), m = /^(.{12,110}?[.!?])(\s|$)/.exec(t);
+    return m ? m[1] : t.slice(0, 100);
+  }
+  function faqify(arr, specs, o) {
+    o = o || {};
+    specs.forEach(function (sp) {
+      var it = arr[sp.i]; if (!it || it.__fq) return; it.__fq = 1;
+      var oq = it.q, oa = it.a;
+      var memo = null, memoT = 0;
+      function run() {
+        if (memo && Date.now() - memoT < 400) return memo.r;
+        var r = null;
+        try {
+          if (sp.custom) r = sp.custom();
+          else { var q = typeof sp.ask === 'function' ? sp.ask() : sp.ask, e = sp.eng(); if (q) { var t = e.answer(q); if (t && !/찾지 못|이해하지 못/.test(t.split('\n')[0]) && !/해당 데이터가 없습니다\.?\s*$/.test(t.split('\n')[0])) { var dq = null; try { dq = sp.disp && sp.disp(); } catch (e2) { dq = null; } r = { q: dq || q, t: t, c: e.lastChart }; } } }
+        } catch (err) { r = null; }
+        memo = { r: r }; memoT = Date.now(); return r;
+      }
+      function html(x) { return String(x).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }).replace(/\n/g, '<br>'); }
+      Object.defineProperty(it, 'q', { configurable: true, get: function () { var r = run(); return r ? r.q : oq; } });
+      Object.defineProperty(it, 'a', { configurable: true, get: function () {
+        var r = run(); if (!r) return oa; pendingChart = r.c || null;
+        var tail = sp.noTail ? '' : whereOf(oa), txt = r.t + (tail ? '\n\n▶ 화면 안내: ' + tail : '');
+        return o.html ? html(txt) : txt;
+      } });
+    });
+  }
+  function watch(el, sel) {
+    if (!el || el.__qaw || typeof MutationObserver === 'undefined') return; el.__qaw = 1;
+    new MutationObserver(function (ms) {
+      if (!pendingChart) return;
+      var last = null;
+      ms.forEach(function (m) { for (var i = 0; i < m.addedNodes.length; i++) { var n = m.addedNodes[i]; if (n.nodeType === 1 && !n.classList.contains('qa-chart') && (!sel || (n.matches && n.matches(sel)))) last = n; } });
+      if (last) { var c = pendingChart; pendingChart = null; attach(last, c); if (el.scrollTop != null) el.scrollTop = el.scrollHeight; }
+    }).observe(el, { childList: true });
+  }
+
   var GENERIC = { '매수': 1, '매도': 1, '매매': 1, '미분류': 1, '기타': 1, '미기재': 1, '미지정': 1, '체크': 1, '카드': 1, '전체': 1, '이체': 1, '수입': 1, '지출': 1, '저축': 1, '잔액': 1, '합계': 1 };
 
   /* ---- 공통 파서 ---- */
@@ -1688,29 +1730,35 @@ var STRONG = /얼마|몇\s*(건|번|회|원|개|위)|건수|합계|총액|평균
       return lines.join('\n') + ftr;
     }
 
+    var namedMap = {};
     function autoExamples() {
       var R = getRows(); if (!R.length) return null;
-      var ix = buildIndex(R), Y = ix.maxY, M = ix.maxM, pm = prevMonth(Y, M), K = defKind, kname = kn[K] || '지출', out = [];
+      var ix = buildIndex(R), Y = ix.maxY, M = ix.maxM, pm = prevMonth(Y, M), K = defKind, kname = kn[K] || '지출', out = [], nm = {};
+      function P(k, q) { out.push(q); nm[k] = q; }
       function tops(dim) {
         var s = {}; R.forEach(function (r) { if (r.kind !== K || r.y !== Y) return; var v = r[dim]; if (!v) return; s[v] = (s[v] || 0) + Math.abs(r.amt); });
         return Object.keys(s).filter(function (v) { var c = core(v); return c.length >= 2 && !GENERIC[c] && !/^\d+$/.test(c); }).sort(function (a, b) { return s[b] - s[a]; });
       }
       var c1 = tops('c1'), pt = tops('party'), pay = tops('pay'), ow = tops('owner');
       var ymA = pm[0] !== Y ? pm[0] + '년 ' + pm[1] + '월' : Y + '년 ' + pm[1] + '월';
-      out.push(Y + '년 ' + M + '월 ' + kname + '은 얼마인가요?');
-      out.push(ymA + ' 대비 ' + M + '월 ' + kname + ' 증감은?');
-      out.push(Y + '년 월별 ' + kname + ' 추이');
-      out.push(Y + '년 ' + kname + ' 많은 ' + dn.c1 + ' TOP 5');
-      if (c1[0]) out.push(Y + '년 ' + M + '월 ' + strip(c1[0]) + ' ' + kname + '은?');
-      if (c1[1]) out.push(strip(c1[1]) + ' ' + Y + '년 월별 추이');
-      if (pt[0]) out.push(strip(pt[0]) + ' ' + Y + '년 ' + kname + ' 내역 보여줘');
-      if (pay[0]) out.push(Y + '년 ' + (/카드/.test(dn.pay) ? '카드' : (/결제수단/.test(dn.pay) ? '결제수단' : (/증권사/.test(dn.pay) ? '증권사' : dn.pay))) + '별 ' + kname + ' 비중');
-      if (ow.length > 1) out.push(Y + '년 ' + strip(ow[0]) + ' ' + kname + ' 합계는?');
-      out.push(Y + '년 ' + M + '월 가장 큰 거래는?');
-      out.push(Y + '년 ' + M + '월 일평균 ' + kname + '은?');
-      if (cfg.hasIncome !== false) out.push(Y + '년 ' + M + '월 저축은 얼마인가요?');
-      if (ix.years.indexOf(Y - 1) > -1) out.push((Y - 1) + '년과 ' + Y + '년 ' + kname + ' 비교');
-      out.push(Y + '년 요일별 ' + kname);
+      P('month', Y + '년 ' + M + '월 ' + kname + '은 얼마인가요?');
+      P('cmp', ymA + ' 대비 ' + M + '월 ' + kname + ' 증감은?');
+      P('trend', Y + '년 월별 ' + kname + ' 추이');
+      P('top', Y + '년 ' + kname + ' 많은 ' + dn.c1 + ' TOP 5');
+      if (c1[0]) P('c1month', Y + '년 ' + M + '월 ' + strip(c1[0]) + ' ' + kname + '은?');
+      if (c1[1]) P('c1trend', strip(c1[1]) + ' ' + Y + '년 월별 추이');
+      if (pt[0]) P('party', strip(pt[0]) + ' ' + Y + '년 ' + kname + ' 내역 보여줘');
+      if (pay[0]) P('pay', Y + '년 ' + (/카드/.test(dn.pay) ? '카드' : (/결제수단/.test(dn.pay) ? '결제수단' : (/증권사/.test(dn.pay) ? '증권사' : dn.pay))) + '별 ' + kname + ' 비중');
+      if (ow.length > 1) P('owner', Y + '년 ' + strip(ow[0]) + ' ' + kname + ' 합계는?');
+      P('big', Y + '년 ' + M + '월 가장 큰 거래는?');
+      P('avg', Y + '년 ' + M + '월 일평균 ' + kname + '은?');
+      if (cfg.hasIncome !== false) P('save', Y + '년 ' + M + '월 저축은 얼마인가요?');
+      if (ix.years.indexOf(Y - 1) > -1) P('yoy', (Y - 1) + '년과 ' + Y + '년 ' + kname + ' 비교');
+      P('dow', Y + '년 요일별 ' + kname);
+      P('cnt', Y + '년 ' + M + '월 ' + kname + ' 건수는?');
+      P('yearsum', Y + '년 ' + kname + ' 합계는?');
+      P('mavg', Y + '년 월평균 ' + kname + '은?');
+      namedMap = nm;
       return out;
     }
     function helpText() {
@@ -1736,7 +1784,7 @@ var STRONG = /얼마|몇\s*(건|번|회|원|개|위)|건수|합계|총액|평균
       if (t) { try { self.lastChart = buildChart(t, getRows()); } catch (e) { self.lastChart = null; } }
       return t;
     }
-    var self = { answer: answer, helpText: helpText, examples: function () { return autoExamples() || cfg.examples || []; }, lastChart: null };
+    var self = { answer: answer, helpText: helpText, named: function () { autoExamples(); return namedMap; }, examples: function () { return autoExamples() || cfg.examples || []; }, lastChart: null };
     return self;
   }
 
@@ -1878,7 +1926,11 @@ var STRONG = /얼마|몇\s*(건|번|회|원|개|위)|건수|합계|총액|평균
       out.push(Y + '년 지출이 큰 항목 TOP 5');
       return out;
     }
-    var rself = { answer: null, helpText: helpText, lastChart: null };
+    function matches(raw, minLen) {
+      var d; try { d = load(); } catch (e) { return false; } var qq = String(raw || '').replace(/[^가-힣A-Za-z0-9&]/g, '');
+      return d.items.some(function (it) { return it.keys.some(function (k) { return k.length >= (minLen || 2) && qq.indexOf(k) > -1; }); });
+    }
+    var rself = { answer: null, helpText: helpText, matches: matches, lastChart: null };
     function buildChartR(t) {
       var c = chartFromText(t); if (c) return c;
       if (!rctx || !rctx.items || !rctx.items.length) return null;
@@ -1894,7 +1946,7 @@ var STRONG = /얼마|몇\s*(건|번|회|원|개|위)|건수|합계|총액|평균
     };
     return rself;
   }
-  return { create: create, createReview: createReview, won: won, chartFromText: chartFromText, chartSVG: chartSVG, attach: attach, short: short, util: { parse: parse, periodsOf: periodsOf, prevMonth: prevMonth, tokensOf: tokensOf, core: core, strip: strip, HOWTO: HOWTO, STRONG: STRONG } };
+  return { create: create, createReview: createReview, won: won, chartFromText: chartFromText, chartSVG: chartSVG, attach: attach, faqify: faqify, watch: watch, setPending: function (c) { pendingChart = c || null; }, short: short, util: { jo: jo, parse: parse, periodsOf: periodsOf, prevMonth: prevMonth, tokensOf: tokensOf, core: core, strip: strip, HOWTO: HOWTO, STRONG: STRONG } };
 })();
 
 </script>
@@ -1935,6 +1987,7 @@ var QA1=LedgerQA.create({rows:function(){
  kindNames:{exp:'지출',inc:'수입',trf:'이체'},dimNames:{c1:'분류',party:'상세내역',pay:'카드',owner:'구성원'},
  examples:['이번 달 지출은 얼마인가요?','3월 지출은 얼마인가요?','월별 지출 추이','지출이 가장 큰 분류 TOP 5','성현 지출 합계','카드별 지출 비중','스타벅스 지출 내역 보여줘','가장 큰 거래는?','지난달 대비 지출 증감은?','요일별 지출']});
 function __ph(){try{var i=document.getElementById('hbInput');if(i)i.placeholder='예: '+QA1.examples()[0]}catch(_){}}__ph();try{document.getElementById('hbInput').addEventListener('focus',__ph)}catch(_){}
+/*__faqinst*/(function(){try{function pk(e){var n=e.named?e.named():{},a=arguments;for(var i=1;i<a.length;i++){if(n[a[i]])return n[a[i]]}return null}LedgerQA.faqify(FAQ,[{i:0,eng:function(){return QA1},ask:function(){return pk(QA1,'month')}},{i:1,eng:function(){return QA1},ask:function(){return pk(QA1,'cnt')}},{i:2,eng:function(){return QA1},ask:function(){return pk(QA1,'mavg')}},{i:3,eng:function(){return QA1},ask:function(){return pk(QA1,'owner','top')}},{i:4,eng:function(){return QA1},ask:function(){return pk(QA1,'c1month','top')}},{i:5,eng:function(){return QA1},ask:function(){return pk(QA1,'trend')}},{i:6,eng:function(){return QA1},ask:function(){return pk(QA1,'big')}},{i:7,eng:function(){return QA1},ask:function(){return pk(QA1,'cmp')}},{i:8,eng:function(){return QA1},ask:function(){return pk(QA1,'top')}},{i:9,eng:function(){return QA1},ask:function(){return pk(QA1,'party','dow')}}],{html:false});LedgerQA.watch(document.getElementById('hbMsgs'),'.hb-m.bot');}catch(e){}})();
 var bot=document.getElementById('hbBot'),msgs=document.getElementById('hbMsgs'),faq=document.getElementById('hbFaq'),
 head=document.getElementById('hbHead'),rs=document.getElementById('hbRs'),form=document.getElementById('hbForm'),inp=document.getElementById('hbInput');
 function add(cls,text,page){
@@ -1943,7 +1996,7 @@ function add(cls,text,page){
  msgs.appendChild(d);msgs.scrollTop=msgs.scrollHeight;
 }
 function ask(i){add('me',FAQ[i].q);add('bot',FAQ[i].a,FAQ[i].p)}
-FAQ.forEach(function(f,i){var b=document.createElement('button');b.type='button';b.className='hb-chip';b.textContent=f.q;b.onclick=function(){ask(i)};faq.appendChild(b)});
+function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';function renderFaq(){faq.innerHTML='';FAQ.forEach(function(f,i){var b=document.createElement('button');b.type='button';b.className='hb-chip';b.textContent=f.q;b.onclick=function(){ask(i)};faq.appendChild(b)});}renderFaq();}renderFaq();}renderFaq();}renderFaq();
 add('bot','안녕하세요! 가계부 대시보드 사용법을 안내합니다. 아래 자주 하는 질문을 누르거나 직접 입력해 주세요.');
 form.addEventListener('submit',function(e){
  e.preventDefault();var t=inp.value.trim();if(!t)return;inp.value='';add('me',t);
@@ -1953,7 +2006,7 @@ form.addEventListener('submit',function(e){
  FAQ.forEach(function(f,i){var sc=0;f.k.forEach(function(k){if(low.indexOf(k.toLowerCase())>-1)sc+=k.length});if(sc>score){score=sc;best=i}});
  if(best>=0)add('bot',FAQ[best].a,FAQ[best].p);else add('bot','질문과 일치하는 안내를 찾지 못했습니다. "예시"를 입력하면 직접 계산해 답하는 질문 목록을 볼 수 있습니다. 아래 자주 하는 질문 중에서 골라 주셔도 됩니다. 전체 사용법은 사이드바의 「매뉴얼」 메뉴에서 볼 수 있습니다.');
 });
-function openBot(){bot.classList.add('open');bot.setAttribute('aria-hidden','false');clamp();setTimeout(function(){inp.focus()},0)}
+function openBot(){try{renderFaq()}catch(_){}bot.classList.add('open');bot.setAttribute('aria-hidden','false');clamp();setTimeout(function(){inp.focus()},0)}
 function closeBot(){bot.classList.remove('open');bot.setAttribute('aria-hidden','true')}
 document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('#hbChatOpen');if(b){bot.classList.contains('open')?closeBot():openBot()}});
 document.getElementById('hbClose').onclick=closeBot;
