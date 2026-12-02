@@ -499,7 +499,7 @@ function buildCoreOwnerTrendModel(transactions = [], year = 2026) {
 const config = {
   spreadsheetId: '1-XhzxWxJVT8icRHcVEaY_hNfzxGhbgaBCsA3KT9n6qw',
   defaultYear: 2026,
-  defaultMonth: 11,
+  defaultMonth: 12,
   refreshMs: 5 * 60 * 1000,
 };
 
@@ -523,7 +523,7 @@ let rawSecondaryPageIndex = 1;
 const rawSecondaryFilter = { owner: '생활비_11', category: '2-2. 성현 용돈' };
 let rawSecondarySelectedRows = new Set();
 const $ = (selector) => document.querySelector(selector);
-function monthCount(year) { return year === 2025 ? 12 : 11; }
+function monthCount(year) { return 12; } // 1~12월 전체를 항상 조회: 새 달 시트가 생기면 코드 수정 없이 자동 반영
 function sheetName(year, month) {
   if (year === 2025) return month === 1 ? '지출_25년1월_성현' : `지출_25년${month}월`;
   return `☘️지출_26년${month}월`;
@@ -628,11 +628,26 @@ function writeHistoricalMonth(year, month, payload) {
 async function fetchHistoricalMonth(year, month) {
   return readHistoricalMonth(year, month) || writeHistoricalMonth(year, month, await fetchMonth(year, month));
 }
+function isSheetOfMonth(rows, year, month) {
+  const title = String((rows && rows[0] && rows[0][0]) || '').replace(/\s+/g, '');
+  return title.includes(`${String(year).slice(2)}년${month}월`);
+}
+async function fetchLiveMonth(year, month) {
+  try {
+    const url = `https://docs.google.com/spreadsheets/d/${config.spreadsheetId}/gviz/tq?tqx=out:json&sheet=${encodeURIComponent(sheetName(year, month))}`;
+    const rows = parseGvizResponse(await loadGvizText(url));
+    if (!isSheetOfMonth(rows, year, month)) return { transactions: [], sheetSummary: parseSheetSummary([]) };
+    return { transactions: normalizeRows(rows), sheetSummary: parseSheetSummary(rows) };
+  } catch (error) {
+    console.warn(`${year}년 ${month}월 시트를 불러오지 못했습니다.`, error);
+    return { transactions: [], sheetSummary: parseSheetSummary([]) };
+  }
+}
 async function fetchSynchronizedMonths(year) {
   const months = Array.from({ length: monthCount(year) }, (_, index) => index + 1);
   if (year === 2026) {
     const historical = await Promise.all(months.filter((month) => isFrozenMonth(year, month)).map((month) => fetchHistoricalMonth(year, month)));
-    const live = await Promise.all(months.filter((month) => !isFrozenMonth(year, month)).map((month) => fetchMonth(year, month)));
+    const live = await Promise.all(months.filter((month) => !isFrozenMonth(year, month)).map((month) => fetchLiveMonth(year, month)));
     return [...historical, ...live];
   }
   return Promise.all(months.map((month) => fetchHistoricalMonth(year, month)));
@@ -1973,7 +1988,7 @@ document.addEventListener('click',function(e){var l=e.target.closest&&e.target.c
 var FAQ=[
  {q:'어떤 화면이 있나요?',k:['화면','메뉴','구성','종류'],p:2,a:'대시보드는 4개 화면입니다. 요약 보기(총 지출·거래 건수·예산·사용률과 차트), 핵심 요약(수입·지출·저축 추정), 월별 차트(외식비+장보기·지혜용돈·성현용돈), RAW DATA(시트 원본)입니다. 왼쪽 사이드바에서 선택합니다.'},
  {q:'상단 4개 지표는 무슨 뜻인가요?',k:['지표','총 지출','거래 건수','예산','사용률','카드'],p:3,a:'총 지출은 선택 조건 기준 합계, 거래 건수는 현재 월 기준 건수, 예산은 월별 계획 금액, 사용률은 지출 ÷ 예산입니다.'},
- {q:'기간(연도·월)은 어떻게 바꾸나요?',k:['기간','연도','월','년','바꾸'],p:4,a:'상단 기간 영역에서 25년/26년 버튼으로 연도를, 1월~11월 버튼으로 월을 고릅니다. 12월은 데이터가 생기면 표시됩니다.'},
+ {q:'기간(연도·월)은 어떻게 바꾸나요?',k:['기간','연도','월','년','바꾸'],p:4,a:'상단 기간 영역에서 25년/26년 버튼으로 연도를, 1월~12월 버튼으로 월을 고릅니다. 새 달 시트가 구글 시트에 만들어지면 5분 이내에 자동으로 반영되고, 거래가 있는 가장 최근 월이 먼저 표시됩니다.'},
  {q:'구성원·분류 필터는 어떻게 쓰나요?',k:['필터','구성원','분류','선택 상자','걸러'],p:4,a:'상단 오른쪽 선택 상자에서 구성원과 분류를 고릅니다. 기본값은 「전체」이며 선택하면 모든 차트와 표가 해당 조건으로 바뀝니다.'},
  {q:'핵심 요약에서 저축은 어떻게 보나요?',k:['저축','수입','핵심','핵심 요약'],p:5,a:'핵심 요약 화면 상단의 「추정 저축액 및 저축 비율」 카드에서 확인합니다. 수입(월별 예산 기준)과 지출(월별 사용액), 거래 건수 카드와 월별 구성원별 지출 흐름 차트가 함께 표시됩니다.'},
  {q:'월별 차트의 3개 항목은 무엇인가요?',k:['월별 차트','외식','장보기','용돈','도넛'],p:6,a:'외식비+장보기(월 예산 1,000,000원), 지혜용돈(300,000원), 성현용돈(300,000원) 3개 항목을 월별 도넛으로 보여 줍니다. 상단 연도 버튼으로 연도를 바꿉니다.'},
